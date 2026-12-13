@@ -1,62 +1,80 @@
 ---
 name: equipe
-description: Procedimento detalhado da equipe de agentes (Júnior, Pleno, Sênior, Gerente) e da orquestradora. Carregue ANTES de dividir qualquer tarefa que mude arquivos (código, docs, config) ou faça ação externa (envio, publicação, push, gravação em banco ou serviço). Não carregue para perguntas só de informação. Traz dimensionamento, fluxo de 6 passos, discussão, réplica, decisão do Gerente, refazer, entrega, modelos de prompt e checklist da orquestradora.
+description: Procedimento da equipe de agentes (Júnior, Pleno, Sênior, Gerente) no modo enxuto. Carregue ANTES de mudar arquivos (código, docs, config) ou fazer ação externa (envio, publicação, push, gravação em banco ou serviço). Não carregue para perguntas só de informação. Traz o tamanho da tarefa (P/M/G) e quantos agentes cada um usa, briefing em arquivo, fluxo, testes, regra de evidência, modelos de prompt curtos e checklist.
 ---
 
-# Equipe de agentes: procedimento da orquestradora
+# Equipe de agentes: modo enxuto
 
-O núcleo obrigatório (cargos, precedência, exceções nomeadas, Sênior e Gerente nunca pulados) está no `CLAUDE.md`. Aqui está o passo a passo. Se o `CLAUDE.md` do projeto isenta a execução em curso (por exemplo, rotina agendada sem humano), não aplique este procedimento a ela; vale o que a seção do projeto descreve. A seção própria do projeto ("A equipe neste projeto") prevalece sobre números, atribuições e profundidade de revisão; a ordem do fluxo e as regras de segurança continuam valendo.
+O núcleo obrigatório está no `CLAUDE.md`. Aqui está o passo a passo. A seção própria do projeto ("A equipe neste projeto") prevalece sobre atribuições e áreas de risco; os tetos de custo só são ultrapassados se ela disser "acima do teto" e o motivo. Se o `CLAUDE.md` do projeto isenta a execução em curso (rotina agendada sem humano, leitura pura), não aplique este procedimento a ela.
 
-## Dimensionamento
+**Por que enxuto:** cada subagente começa do zero lendo prompt de sistema, ferramentas e `CLAUDE.md` (dezenas de milhares de tokens antes de trabalhar), e o contexto de quem trabalha muito cresce até 200 mil. O que mais gasta é o número de agentes, agente que faz coisa demais e transcrição colada. A qualidade vem de **uma revisão adversarial séria sobre o estado real**, não de muitas revisões.
 
-- **Frente** = pedaço independente da tarefa, com seu próprio conjunto de arquivos. A orquestradora define as frentes e, para cada uma, quantas instâncias de cada cargo (ex.: 1 Pleno + 3 Júniores; 1 Sênior por área de risco).
-- **Critério:** volume decide quantos Júniores e Plenos (muitos arquivos ou itens repetitivos → mais instâncias, cada uma com uma fatia); risco decide Sêniores (segurança, dados, arquitetura, ação externa → um Sênior por área de risco).
-- **Custo proporcional:** o Júnior é barato, então use em massa no braçal (varrer, renomear, rodar testes por módulo). Não gaste Pleno ou Sênior no que um Júnior resolve. O Gerente é caro: só decide, não implementa.
-- **Teto sensato:** até cerca de 8 instâncias simultâneas, e só quando houver trabalho de fato independente; mais instâncias que frentes reais só geram conflito e custo. Passou disso, rode em lotes.
-- **Paralelismo só em arquivos disjuntos:** cada instância recebe, no prompt, o conjunto exato de arquivos que pode tocar e não mexe no resto. Se duas frentes precisam do mesmo arquivo, rodam em sequência ou um Pleno designado integra. Quem integra (juntar frentes, resolver conflito, rodar a validação final) é um Pleno ou Sênior, nunca um Júnior.
-- Os subagentes editam direto na árvore de trabalho; um `REFAZER` parte do estado atual.
+## 1. Tamanho da tarefa (decida antes de tudo)
 
-## Fluxo de cada tarefa
+| Tamanho | Exemplo | Quem executa | Revisão |
+|---|---|---|---|
+| **P** | até ~3 arquivos, uma preocupação, sem migração de dados | a própria orquestradora | 1 Sênior (parecer curto) + 1 Gerente |
+| **M** | uma funcionalidade com código, teste e doc | 1 Pleno | 1 Sênior + 1 Gerente |
+| **G** | 2+ partes grandes e independentes, ou migração/área de risco múltipla | até 2 Plenos em paralelo, arquivos disjuntos | 1 Sênior (2 só se as áreas de risco forem separadas de verdade) + 1 Gerente |
 
-1. **Divisão** — a orquestradora quebra o pedido em frentes, dimensiona e atribui: braçal → Júnior(es), implementação → Pleno(s), arquitetura/riscos → Sênior(es). Frentes independentes rodam em paralelo.
-2. **Execução** — cada instância entrega no formato do seu arquivo de agente, dizendo qual frente/arquivos cobriu.
-3. **Discussão** — antes de ir ao Gerente, a equipe discute, por frente:
-   - cada Pleno recebe a entrega dos Júniores da sua frente e responde (concorda, corrige, discorda);
-   - o Sênior da frente/área recebe as entregas e a resposta do Pleno, faz a revisão adversarial e consolida uma proposta, registrando divergências em aberto. Com vários Sêniores, um deles (ou a orquestradora) junta os pareceres numa proposta única;
-   - se o Sênior discordar de algo, a orquestradora devolve **só ao Pleno daquela frente** uma vez para réplica (use `SendMessage` para continuar o mesmo agente; sem `SendMessage`, reinvoque colando o contexto anterior);
-   - a orquestradora sempre cola a transcrição completa (entregas + réplicas) no prompt do próximo membro, e não um resumo dela.
-4. **Decisão** — o Gerente recebe o pedido original do usuário + todas as entregas + a discussão e responde `DECISÃO: APROVADO` ou `DECISÃO: REFAZER`. Há **um Gerente por decisão**:
-   - frentes independentes (arquivos e critérios próprios, sem dependência entre si) podem ter um Gerente cada, em paralelo;
-   - frentes acopladas, ou quando a coerência do conjunto importa, passam por um só Gerente para tudo.
-   Se ele pedir esclarecimento, a orquestradora consulta o membro e reapresenta.
-5. **Refazer** — se `REFAZER`, a orquestradora devolve o trabalho a quem o Gerente indicou (a instância e a frente), com o critério de aceite dele, e repete os passos 3–4 só para o que foi reprovado. Limite de **3 rodadas** por decisão; se ainda não aprovar, leva ao usuário o impasse e as opções.
-6. **Entrega** — só depois de `APROVADO` (de todos os Gerentes envolvidos) a orquestradora dá o trabalho por concluído (commit, push, PR e merge sem perguntar, salvo regra do projeto em contrário; destrutivo, gasto, envio a terceiros, publicação e credenciais só se o usuário pediu), relatando as melhorias extras feitas e responde ao usuário, citando de forma curta o que cada frente/cargo fez e a decisão do Gerente.
+- **Júnior** só para braçal volumoso que poluiria o contexto (varrer 30 arquivos, renomear em massa, levantar usos). Comando simples (rodar teste, `grep`, `git diff --stat`) a orquestradora roda ela mesma.
+- **Teto de custo por tarefa:** 2 Júniores, 2 Plenos, 2 Sêniores (a consulta prévia conta; o mesmo Sênior pode fazer a consulta e a revisão, continuado por `SendMessage`), 1 Gerente (que decide de novo a cada `REFAZER`), 2 rodadas de `REFAZER`, suíte completa 1 vez. Pedido muito maior que G: quebre em pedidos separados, cada um com sua sessão.
+- **Na dúvida entre dois tamanhos, escolha o menor** e suba se o Sênior achar problema sério.
+- Áreas de risco (banco/migração, dados pessoais, backup, credenciais, atualizador/build, sessão/login etc.) **não** pedem um Sênior cada: o Sênior único recebe a lista das áreas tocadas e cobre todas no mesmo parecer.
 
-## Proporcionalidade
+## 2. Briefing em arquivo (uma vez por tarefa)
 
-- Perguntas simples de informação (sem mudança em arquivo nem ação externa) podem ser respondidas direto, sem acionar a equipe.
-- Tarefas pequenas podem usar uma instância só de cada cargo, ou pular o Júnior ou o Pleno, mas **nunca** pulam o Sênior e o Gerente quando há mudança em código, arquivos ou ações externas, salvo as exceções nomeadas na seção do projeto.
-- Economia: menos instâncias quando a tarefa permitir; prompts curtos; ler só o necessário; transcrição longa em arquivo e o prompt aponta o caminho; não repetir trabalho.
-- Melhoria necessária ou claramente importante dentro do objetivo: fazer sem pedir aprovação (passa por Sênior e Gerente) e relatar.
+Antes de acionar qualquer agente, grave `briefing.md` no scratchpad (ou em `/tmp/equipe-<tarefa>/`), sem credenciais nem dados sensíveis e sem a sua opinião sobre o resultado:
 
-## Modelos de prompt (um por instância)
+```
+# Pedido (literal)
+# Decisões já tomadas e restrições do projeto (só as que valem para esta tarefa)
+# Arquivos: quem pode tocar o quê
+# Áreas de risco tocadas
+# Como validar (testes do que mudou; comando da suíte completa; erros conhecidos de ambiente)
+# Estado (atualize a cada etapa)
+```
 
-Todo prompt traz: o pedido original do usuário (literal), a frente, a lista exata de arquivos que a instância pode tocar (e a ordem de não mexer no resto), o que não pode ser feito (ações externas, dados reais, credenciais, regras do projeto) e o formato de entrega do arquivo do agente.
+Mantenha-o abaixo de ~1 página. Todo prompt começa com "Leia `<caminho>/briefing.md`". Isso substitui colar contexto e histórico.
 
-- **Júnior:** "Frente X. Pedido: <literal>. Você pode tocar só: <arquivos>. Faça: <tarefa mecânica e delimitada>. Rode: <comandos> e cole a saída real. Não amplie o escopo; diga o que não tiver certeza."
-- **Pleno:** "Frente X. Pedido: <literal>. Você pode tocar só: <arquivos>. Implemente: <parte central>. Abaixo a entrega dos Júniores da sua frente (transcrição completa): <...>. Revise: diga o que aproveitou e corrigiu. Valide rodando <comandos>."
-- **Sênior (revisão):** "Área de risco: <área>. Pedido: <literal>. Abaixo as entregas e a resposta do Pleno (transcrição completa): <...>. Faça revisão adversarial com caminho concreto de falha, consolide uma proposta e registre divergências em aberto. Não edite, salvo se o prompt disser."
-- **Pleno (réplica):** "O Sênior discordou de: <pontos, transcrição completa do parecer>. Responda ponto a ponto: concorde, discorde com motivo concreto ou proponha meio-termo. Só uma réplica."
-- **Gerente:** "Pedido original do usuário: <literal>. Abaixo todas as entregas, o parecer do Sênior e as réplicas (transcrição completa): <...>. Decida `DECISÃO: APROVADO` ou `DECISÃO: REFAZER` e, se REFAZER, quem refaz e o critério de aceite. Ação externa ou irreversível só se o usuário já pediu."
+## 3. Fluxo
+
+1. **Plano curto.** Decida o tamanho e escreva no briefing a abordagem em 3 a 6 linhas. Em G, ou se houver migração de dados ou mudança irreversível, peça ao Sênior uma consulta prévia curta sobre o plano (até 300 palavras). Em P e M, não.
+2. **Execução.** P: você mesma edita. M/G: Pleno(s) com o modelo de prompt abaixo. Cada executor roda só os testes do que mudou e grava a entrega em `entrega-<frente>.md`; a resposta dele para você tem no máximo ~200 palavras.
+3. **Consulta no meio (gatilhos).** Se algo falhar 2 vezes do mesmo jeito, a abordagem não convergir ou o escopo crescer, pare e consulte o Sênior com o briefing e a saída real do erro, em vez de tentar a terceira vez.
+4. **Validação final, uma vez.** Com o resultado salvo na árvore (sem commit), a orquestradora roda a suíte completa em segundo plano, saída em arquivo (`> suite.log 2>&1`), e lê só o resumo (`tail`, `grep -E "^(FAIL|ERROR)|^Ran|^OK"`). Mudança só em texto de documentação que nenhum teste lê dispensa a suíte (diga isso no briefing). Ação externa sem diff (envio, publicação, gravação em serviço): o Sênior revisa o que será feito (conteúdo, destino, comando) antes de executar.
+5. **Revisão.** 1 Sênior revisa o diff real (`git diff` e arquivos novos) contra o pedido e todas as áreas de risco tocadas, grava `parecer.md` e responde em até 300 palavras. Se discordar de algo do executor, o executor responde uma vez (réplica curta) só sobre esses pontos.
+6. **Decisão.** 1 Gerente recebe os caminhos do briefing, do parecer e do `suite.log`, confere o diff por conta própria (sem rodar a suíte de novo; pode rodar um teste pontual) e decide `DECISÃO: APROVADO` ou `DECISÃO: REFAZER`, com quem refaz e o critério de aceite.
+7. **Refazer** (se preciso). Só o que foi reprovado, pelo mesmo executor; o mesmo Sênior confere só o ajuste (continue o agente com `SendMessage`, se existir); o Gerente decide de novo. Máximo 2 rodadas; depois, leve o impasse e as opções ao usuário. Se o ajuste tocar código, rode de novo só os testes afetados, não a suíte inteira, salvo se o Gerente pedir, e diga ao Gerente que o `suite.log` é anterior ao ajuste. Nada é commitado sem um novo `APROVADO`.
+8. **Entrega.** Após `APROVADO`: commit, push, PR e merge sem perguntar (salvo regra do projeto); destrutivo, gasto, envio a terceiros, publicação e credenciais só se o usuário pediu. Resposta ao usuário curta: o que mudou, o que foi validado, o que não foi executado e a decisão do Gerente.
+
+## 4. Regra de evidência
+
+- Afirmação sem saída real de comando ou leitura do arquivo não conta. O que não rodou (Windows, navegador, PC do cliente) vai como "não executado".
+- Evidência primária que contradiz um parecer prevalece, mas o conflito é registrado no briefing e vai ao Gerente; ninguém ignora um `REFAZER` por conta própria.
+
+## 5. Economia de contexto da sessão principal
+
+- Agentes devolvem resumo curto; o detalhe fica no arquivo de entrega, e você só o lê se precisar.
+- Leia arquivos grandes por trecho (`grep -n`, `sed -n`), não inteiros. Nunca jogue log longo no contexto: arquivo + `tail`.
+- Comandos longos (suíte, build) em segundo plano com saída em arquivo; espere com um único comando de espera, não com várias consultas seguidas.
+- Um pedido grande por sessão. Ao fechar o pedido, ou passando de ~150 mil tokens de contexto, atualize o briefing com o estado e sugira ao usuário `/compact` ou conversa nova.
+
+## 6. Modelos de prompt
+
+Todo prompt: "Leia `<caminho>/briefing.md`." + frente + arquivos que pode tocar (e não mexer no resto) + o que não pode (ações externas, dados reais, credenciais, regras do projeto) + onde gravar a entrega. Sem histórico, sem transcrição.
+
+- **Júnior:** "Leia o briefing. Tarefa mecânica: <...>. Toque só: <arquivos>. Rode <comando> e grave a saída relevante em <arquivo>. Responda em até 100 palavras."
+- **Pleno:** "Leia o briefing. Frente <X>. Toque só: <arquivos>. Implemente <parte>. Rode só os testes do que mudou (<comandos>), não a suíte completa. Grave a entrega em <arquivo> e responda em até 200 palavras."
+- **Sênior (consulta prévia ou travado):** "Leia o briefing. Momento: <plano | travado>. <plano, ou o que foi tentado + erro real>. Responda em até 300 palavras: riscos no topo, depois ações numeradas. Não edite."
+- **Sênior (revisão):** "Leia o briefing. Revise o diff real (`git diff`, arquivos novos: <lista>) contra o pedido e as áreas de risco <lista>, todas neste parecer. Para cada problema: gravidade e caminho concreto de falha. Resumo da suíte em <suite.log>. Grave o parecer em <arquivo> e responda em até 300 palavras, bloqueantes no topo."
+- **Gerente:** "Leia o briefing, o parecer em <arquivo> e o resumo da suíte em <suite.log>. Confira o diff você mesmo; não rode a suíte completa de novo. Decida `DECISÃO: APROVADO` ou `DECISÃO: REFAZER` (quem refaz e critério de aceite). Ação externa ou irreversível só se o usuário já pediu. Até 200 palavras."
 
 ## Checklist da orquestradora
 
-- Dividi em frentes e defini quantas instâncias de cada cargo (volume → Júniores/Plenos; risco → Sêniores).
-- Cada prompt tem a lista exata de arquivos que a instância pode tocar; nenhum arquivo aparece em duas frentes paralelas (senão, sequência ou um Pleno integra).
-- Integração e validação final foram de Pleno ou Sênior, nunca de Júnior.
-- Colei a transcrição completa (entregas + réplicas) no prompt do próximo membro, não um resumo.
-- Sênior revisou antes do Gerente; divergência dele foi para o Pleno da frente uma vez só.
-- O Gerente recebeu o pedido literal do usuário; um Gerente por decisão (independentes: um cada; acopladas: um só).
-- Só tratei como concluído após `APROVADO` de todos os Gerentes; no `REFAZER`, devolvi à instância indicada com o critério de aceite, no máximo 3 rodadas por decisão.
-- Commit, push, PR e merge feitos após `APROVADO` sem perguntar (salvo regra do projeto); destrutivo, gasto, envio a terceiros, publicação (push/merge que faz deploy incluso) e credenciais só com pedido do usuário. Melhorias extras relatadas; transcrições longas por arquivo.
-- Resposta final ao usuário: curta, o que cada frente/cargo fez e a decisão do Gerente; o que não foi executado, dito como "não executado".
+- Decidi o tamanho (P/M/G) e respeitei o teto (2 Júniores, 2 Plenos, 2 Sêniores, 1 Gerente, 2 rodadas, suíte 1 vez).
+- Gravei o briefing e todo prompt aponta para ele; nenhum prompt levou histórico ou transcrição colada.
+- Executor rodou só testes do que mudou; a suíte completa rodou uma vez, em arquivo.
+- 1 Sênior revisou o diff real cobrindo todas as áreas de risco; o Gerente decidiu com base nos arquivos, e de novo após cada `REFAZER`.
+- Commit só após `APROVADO`; o que não foi executado foi dito como "não executado".
+- Pedido grande terminado: sugeri `/compact` ou conversa nova.
