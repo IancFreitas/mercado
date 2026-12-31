@@ -311,7 +311,7 @@ function ItemRow({ item, stats, editing, onEdit }: { item: ShoppingListItem; sta
       )}
       {editing && (
         <div className="row-edit">
-          <button className="btn btn-plain" aria-label="Diminuir" onClick={() => s.repo.updateItem(hid, item.id, { quantity: Math.max(1, item.quantity - 1) })}>
+          <button className="btn btn-plain" aria-label="Diminuir" onClick={() => s.repo.updateItem(hid, item.id, { quantity: Math.max(Math.min(1, item.quantity), item.quantity - 1) })}>
             −
           </button>
           <input

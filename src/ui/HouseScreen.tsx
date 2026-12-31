@@ -6,6 +6,7 @@ import { exportBackup, restoreBackup } from '../backup/backup';
 import { SupabaseBackend, validateConfig } from '../sync/supabase';
 import { Section } from './components';
 import { NotifySettings } from '../notify/NotifySettings';
+import { dayKey } from '../notify/notify';
 import { normalizeName } from '../domain/text';
 
 export function HouseScreen() {
@@ -383,7 +384,7 @@ function BackupSection() {
         onClick={async () => {
           const data = await exportBackup(s.db, hid);
           const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
-          const fname = `smart-pantry-${new Date().toISOString().slice(0, 10)}.json`;
+          const fname = `smart-pantry-${dayKey(Date.now())}.json`;
           const file = new File([blob], fname, { type: 'application/json' });
           if (navigator.canShare?.({ files: [file] })) {
             try {
