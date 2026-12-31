@@ -10,6 +10,7 @@ import { pantryFor } from '../pantry/pantry';
 import { Section, formatBRL } from './components';
 import { useDefaultList } from './ListScreen';
 import { reconcile } from '../shopping/reconcile';
+import { TIMEZONE } from '../spending/spending';
 import { evaluateShortcutLink, storeLabel, type ShortcutLink } from '../stores/stores';
 import { useStoreNames } from '../stores/useStoreNames';
 import { useRoute } from './router';
@@ -227,7 +228,7 @@ function PurchaseRow({ p, names, autoOpen }: { p: Purchase; names: Map<string, s
         <span className="item-name">{storeLabel(p.issuerCnpj, names)}</span>
         <span className="item-meta" style={{ display: 'block' }}>
           {p.issuerCnpj && names.has(p.issuerCnpj) ? `${formatCnpj(p.issuerCnpj)} · ` : ''}
-          {new Date(p.purchasedAt).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric', timeZone: 'UTC' })}
+          {new Date(p.purchasedAt).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric', timeZone: TIMEZONE })}
           {p.totalCents ? ` · ${formatBRL(p.totalCents)}` : ''} · {pending ? 'itens pendentes' : 'importada'}
           {p.paymentMethod ? ` · ${p.paymentMethod}` : ''}
         </span>

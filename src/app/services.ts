@@ -123,7 +123,11 @@ export function startSyncLoop(s: Services): () => void {
     const hid = s.session.householdId;
     if (!hid) return;
     const p = await s.engine.pendingCount(hid);
-    if (p > 0 && p !== lastPending && s.engine.status !== 'syncing') soon();
+    // Durante um ciclo não decide nada: o aviso do fim dele reavalia a fila.
+    if (s.engine.status === 'syncing') return;
+    // Ciclo concluído com fila = alteração feita enquanto ele recebia; envia já, sem
+    // esperar o intervalo. Em erro/offline só uma alteração nova dispara outro envio.
+    if (p > 0 && (s.engine.status === 'idle' || p !== lastPending)) soon();
     lastPending = p;
   });
   const watch = () => {
